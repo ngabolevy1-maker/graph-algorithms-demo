@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Shortest-path Lab — Dijkstra, Johnson, and Beyond</title>
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <!-- FontAwesome for Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Custom CSS -->
+    <link rel="stylesheet" href="style.css">
+    <!-- Cytoscape.js for Graph Visualization -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/cytoscape/3.26.0/cytoscape.min.js"></script>
+</head>
+<body>
+
+    <header class="app-header">
+        <div class="header-title">
+            <h1>Advances in Graph Algorithms</h1>
+            <span class="badge" style="background: #e2e8f0; color: #475569;">Shortest-Path Lab</span>
+            <span class="badge" style="background: #dcfce7; color: #166534;">Light theme</span>
+            <span class="badge" style="background: #e0f2fe; color: #075985;">Interactive</span>
+        </div>
+        <div class="header-actions">
+            <button id="themeToggle" class="btn-icon"><i class="fas fa-moon"></i></button>
+        </div>
+    </header>
+
+    <main class="app-main">
+        <section class="panel graph-panel">
+            <div class="panel-header">
+                <h2><i class="fas fa-project-diagram"></i> Graph</h2>
+            </div>
+            <div id="cy" class="graph-container"></div>
+            
+            <div class="graph-controls" style="display: flex; justify-content: space-between; align-items: center;">
+                <div>
+                    <button class="btn btn-outline" id="btn-load-nonneg">Load: Non-negative</button>
+                    <button class="btn btn-outline" id="btn-load-neg">Load: Negative (no cycle)</button>
+                    <button class="btn btn-outline" id="btn-load-cycle">Load: Negative cycle</button>
+                    <button class="btn btn-outline" id="btn-load-sparse"><i class="fas fa-random"></i> Random sparse</button>
+                </div>
+                <div style="font-size: 0.8rem; color: var(--text-muted);">Click a node to set the source.</div>
+            </div>
+        </section>
+
+        <aside class="side-panel">
+            <section class="panel run-panel">
+                <div class="panel-header">
+                    <h2><i class="fas fa-play-circle"></i> Run</h2>
+                </div>
+                
+                <div class="algo-tabs">
+                    <button class="tab-btn active" data-target="dijkstra">Dijkstra</button>
+                    <button class="tab-btn" data-target="johnson">Johnson</button>
+                    <button class="tab-btn" data-target="faster">Faster-than-D (toy)</button>
+                </div>
+                
+                <div class="algo-description">
+                    <p id="desc-dijkstra" class="algo-desc-text active">Classical algorithm (non-negative weights).</p>
+                    <p id="desc-johnson" class="algo-desc-text">Supports negative edges. Fails fast on negative cycles.</p>
+                    <p id="desc-faster" class="algo-desc-text">2025 idea simulation: avoids full sorting by distance by shrinking the frontier first.</p>
+                </div>
+
+                <div class="execution-controls">
+                    <button class="btn btn-primary" id="btn-run"><i class="fas fa-play"></i> Run</button>
+                    <button class="btn btn-secondary" id="btn-step"><i class="fas fa-step-forward"></i> Play steps</button>
+                    <button class="btn btn-danger" id="btn-stop" disabled><i class="fas fa-stop"></i> Stop</button>
+                    <button class="btn btn-icon" id="btn-reset"><i class="fas fa-undo"></i> Reset</button>
+                </div>
+
+                <div class="log-container" id="log-output">
+                    <div class="log-entry system">Ready. Select an algorithm and click Run.</div>
+                </div>
+                
+                <div style="padding: 1rem; font-size: 0.75rem; color: var(--text-muted); border-top: 1px solid var(--border);">
+                    <i class="fas fa-info-circle"></i> Johnson will show h(v) above nodes (potentials) and reweighted edge costs. If a negative cycle exists, the lab reports it.
+                </div>
+            </section>
+
+            <section class="panel info-panel">
+                <div class="panel-header">
+                    <h2>At-a-glance</h2>
+                </div>
+                <div style="padding: 1rem 1.5rem; font-size: 0.8rem; color: var(--text-muted);">
+                    <ul style="padding-left: 1.5rem; margin-bottom: 0.5rem; display: flex; flex-direction: column; gap: 0.5rem;">
+                        <li><strong>Dijkstra:</strong> fast when all weights ≥ 0.</li>
+                        <li><strong>Johnson:</strong> supports negative edges; fails fast on negative cycles.</li>
+                        <li><strong>2025 idea:</strong> avoid fully sorting by distance by shrinking the frontier first.</li>
+                    </ul>
+                    <p style="margin-left: 0.5rem;">Learn more: <a href="#" style="color: var(--text-muted); text-decoration: underline;">Quanta/WIRED explainer</a></p>
+                </div>
+            </section>
+        </aside>
+    </main>
+
+    <section class="story-section panel">
+        <div class="tabs story-tabs">
+            <button class="tab-btn active" data-target="story">Story</button>
+            <button class="tab-btn" data-target="slides">Slides</button>
+        </div>
+        
+        <div id="content-story" class="tab-content active">
+            <h3>From Dijkstra to the 2025 Sorting-Barrier Breakthrough</h3>
+            <p>Dijkstra's algorithm (1956/1959) remains the standard for single-source shortest paths (SSSP) when all edge weights are non-negative. In 1977, Johnson showed how to <em>generalize the use of Dijkstra</em> to graphs with negative edges, provided there are no negative cycles: compute vertex potentials via Bellman-Ford from a virtual source, reweight edges to make them non-negative, run Dijkstra, then translate distances back. If Bellman-Ford detects a negative cycle, the problem has no finite solution.</p>
+            <p>Between 2022 and 2024, theory caught up with the negative-edge case: a near-linear randomized algorithm for <em>integer</em> weights (2022; improved 2023) and the first sub-mn bounds for <em>real</em> weights (2024). In 2024, a separate result proved Dijkstra is <em>universally optimal</em> when the output must include the full order of vertices by distance.</p>
+            <p>In 2025, Duan–Mao–Mao–Shu–Yin broke the classic <em>sorting barrier</em> for directed graphs with non-negative weights: by shrinking the "frontier" using divide-and-conquer and short Bellman-Ford-style scouting, they avoid fully sorting nodes by distance and achieve provable time $O(m \log^{2/3} n)$, slightly faster than the best Dijkstra implementations on sparse graphs. Our "toy" demo above illustrates the two core ideas—frontier chunking and limited scouting—but is <strong>not</strong> the exact research algorithm.</p>
+        </div>
+        
+        <div id="content-slides" class="tab-content">
+            <div class="slide">
+                <h4>Slide 1: The SSSP Problem</h4>
+                <p>Find the shortest path from a source vertex $s$ to all other vertices $v \in V$.</p>
+                <ul>
+                    <li>If weights $\ge 0$: Dijkstra ($O(m + n \log n)$)</li>
+                    <li>If negative weights exist: Bellman-Ford ($O(mn)$)</li>
+                </ul>
+            </div>
+            <div class="slide">
+                <h4>Slide 2: Johnson's Reweighting (1977)</h4>
+                <p>Can we use Dijkstra on negative weights? Yes, if we reweight!</p>
+                <ul>
+                    <li>Add virtual source $q$, edges to all $v$ with weight 0.</li>
+                    <li>Run Bellman-Ford from $q$ to get potentials $h(v)$.</li>
+                    <li>Reweight: $w'(u,v) = w(u,v) + h(u) - h(v) \ge 0$.</li>
+                    <li>Run Dijkstra on $w'$.</li>
+                </ul>
+            </div>
+            <div class="slide">
+                <h4>Slide 3: The Sorting Barrier Broken (2025)</h4>
+                <p>Duan, Mao, Mao, Shu, Yin (STOC 2025) solved SSSP for non-negative weights in $O(m \log^{2/3} n)$.</p>
+                <ul>
+                    <li>Bypassed the $O(n \log n)$ priority queue sorting bound.</li>
+                    <li>Method: Recursive partitioning and limited "scouting".</li>
+                </ul>
+            </div>
+        </div>
+    </section>
+
+    <script src="app.js"></script>
+</body>
+</html>
